@@ -1,9 +1,9 @@
-resource "aws_lb" "alb" {
+resource "aws_lb" "main" {
   name               = "${var.project_prefix}-alb"
   internal           = false
   load_balancer_type = "application"
-  security_groups    = [aws_security_group.alb-sg.id]
-  subnets            = [aws_subnet.jalanhalus-public-subnet-1a.id, aws_subnet.jalanhalus-public-subnet-1b.id]
+  security_groups    = [aws_security_group.alb.id]
+  subnets            = [aws_subnet.public_1a.id, aws_subnet.public_1b.id]
 
   tags = {
     Name = "${var.project_prefix}-alb"
@@ -15,7 +15,7 @@ resource "aws_lb_target_group" "frontend" {
   port        = 80
   protocol    = "HTTP"
   target_type = "ip"
-  vpc_id      = aws_vpc.jalanhalus-vpc.id
+  vpc_id      = aws_vpc.main.id
 
   health_check {
     enabled             = true
@@ -39,7 +39,7 @@ resource "aws_lb_target_group" "backend" {
   port        = 3000
   protocol    = "HTTP"
   target_type = "ip"
-  vpc_id      = aws_vpc.jalanhalus-vpc.id
+  vpc_id      = aws_vpc.main.id
 
   health_check {
     enabled             = true
@@ -73,17 +73,14 @@ resource "aws_lb_listener_rule" "api" {
   listener_arn = aws_lb_listener.http.arn
   priority     = 10
 
-  action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.backend.arn
-  }
-
   condition {
     path_pattern {
       values = ["/api/*"]
     }
   }
-}
 
-# TODO: Tambahkan resource "aws_lb_listener_rule" "api" pada aws_lb_listener.http.arn
-# dengan priority = 10, kondisi path_pattern ["/api/*"], dan action forward ke aws_lb_target_group.backend.arn.
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.backend.arn
+  }
+}
