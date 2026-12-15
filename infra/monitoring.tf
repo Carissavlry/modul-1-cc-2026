@@ -16,6 +16,44 @@ resource "aws_cloudwatch_log_group" "backend" {
   }
 }
 
+resource "aws_appautoscaling_target" "backend" {
+  max_capacity       = 4
+  min_capacity       = 2
+  resource_id        = "service/${aws_ecs_cluster.main.name}/${aws_ecs_service.backend.name}"
+  scalable_dimension = "ecs:service:DesiredCount"
+  service_namespace  = "ecs"
+}
+
+resource "aws_appautoscaling_policy" "backend_cpu" {
+  name               = "${var.project_prefix}-backend-cpu-scaling"
+  policy_type        = "TargetTrackingScaling"
+  resource_id        = aws_appautoscaling_target.backend.resource_id
+  scalable_dimension = aws_appautoscaling_target.backend.scalable_dimension
+  service_namespace  = aws_appautoscaling_target.backend.service_namespace
+
+  target_tracking_scaling_policy_configuration {
+    predefined_metric_specification {
+      predefined_metric_type = "ECSServiceAverageCPUUtilization"
+    }
+
+    target_value       = 70
+    scale_in_cooldown  = 300
+    scale_out_cooldown = 300
+  }
+}
+
+step_scaling_policy_configuration {
+  adjustment_type         = "ChangeInCapacity"
+  cooldown                = 60
+  metric_aggregation_type = "Maximum"
+
+  step_adjustment {
+    metric_interval_upper_bound = 0
+    scaling_adjustment          = -1
+  }
+}
+
+
 # TODO: Tambahkan ECS Service Auto Scaling untuk jalanhalus-backend-svc:
 # 1. resource "aws_appautoscaling_target" "backend"
 #    (min_capacity = 2, max_capacity = 4, service_namespace = "ecs",
@@ -27,6 +65,27 @@ resource "aws_cloudwatch_log_group" "backend" {
 #     policy_type = "TargetTrackingScaling", ECSServiceAverageCPUUtilization,
 #     target_value = 70, scale_in_cooldown = 300, scale_out_cooldown = 300,
 #     referensi resource_id, scalable_dimension, dan service_namespace dari aws_appautoscaling_target.backend)
+
+resource "aws_cloudwatch_metric_alarm" "foobar" {
+  alarm_name          = "${var.project_prefix}-alb-5xx-alarm"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "HTTPCode_Target_5XX_Count"
+  namespace           = "AWS/ApplicationELB"
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 5
+  treat_missing_data  = "notBreaching"
+
+  dimensions = {
+    LoadBalancer = aws_lb.main.arn_suffix
+  }
+
+  tags = {
+    Name = "${var.project_prefix}-alb-5xx-alarm"
+  }
+}
+
 
 # TODO: Tambahkan resource "aws_cloudwatch_metric_alarm" "alb_5xx":
 # - alarm_name          = "${var.project_prefix}-alb-5xx-alarm"

@@ -10,16 +10,17 @@ terraform {
 }
 
 provider "aws" {
-  region = var.aws_region
+  region = "us-east-1"
+}
 
-  default_tags {
-    tags = {
-      Project     = "JalanHalus"
-      ManagedBy   = "Terraform"
-      Competition = "LKS-Cloud-Sidoarjo"
-    }
+default_tags {
+  tags = {
+    Project     = "JalanHalus"
+    ManagedBy   = "Terraform"
+    Competition = "LKS-Cloud-Sidoarjo"
   }
 }
+
 
 data "aws_caller_identity" "current" {}
 
