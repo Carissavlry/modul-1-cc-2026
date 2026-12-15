@@ -35,7 +35,7 @@ resource "aws_subnet" "private_1a" {
   cidr_block              = "10.50.11.0/24"
   availability_zone       = "${var.aws_region}a"
   map_public_ip_on_launch = false
-  tags = { Name = "${var.project_prefix}-private-subnet-1a" }
+  tags                    = { Name = "${var.project_prefix}-private-subnet-1a" }
 }
 
 resource "aws_subnet" "private_1b" {
@@ -43,7 +43,7 @@ resource "aws_subnet" "private_1b" {
   cidr_block              = "10.50.12.0/24"
   availability_zone       = "${var.aws_region}b"
   map_public_ip_on_launch = false
-  tags = { Name = "${var.project_prefix}-private-subnet-1b" }
+  tags                    = { Name = "${var.project_prefix}-private-subnet-1b" }
 }
 
 resource "aws_internet_gateway" "main" {
